@@ -35,8 +35,8 @@ declare variable $tei2fo:basic-inline-element-attributes {(attribute margin-left
     attribute padding-right{'8pt'}
     )};
 declare variable $tei2fo:basic-block-element-attributes {(
-    attribute space-before {'1em'},
-    attribute space-after {'1em'}
+    attribute space-before {'.5em'},
+    attribute space-after {'.5em'}
     )};
 declare variable $tei2fo:indented-block-element-attributes {
     attribute margin-left {'2em'}
@@ -75,7 +75,7 @@ declare function tei2fo:tei2fo($nodes as node()*, $p) {
                 </fo:block>                        
             (: D :)
             case element(tei:div) return
-                    <fo:block page-break-after="always">
+                    <fo:block>
                     {tei2fo:get-id($node,$p)}
                         {$tei2fo:basic-block-element-attributes}
                         {tei2fo:tei2fo($node/node(),$p)}
@@ -131,7 +131,7 @@ declare function tei2fo:tei2fo($nodes as node()*, $p) {
                     if($node//tei:publisher//text()) then $node//tei:publisher[1]//text() else (),
                     if(not($node//tei:pubPlace) and not($node//tei:publisher) and $node//tei:title[@level='m']) then 'n.p.' else (),
                     if($node//tei:date/preceding-sibling::*) then ', ' else (),
-                    if($node//tei:date) then $node//tei:date else 'n.d.',
+                    if($node//tei:date) then $node//tei:date/text() else 'n.d.',
                     if($node/following-sibling::tei:biblScope[@unit='series']) then ', ' else (),
                     if($node//tei:extent/@type = "online") then (' ',<fo:basic-link external-destination="url({$node//tei:extent})"> View </fo:basic-link>) else $node//tei:extent,
                     if($node//tei:note) then 
@@ -192,6 +192,177 @@ declare function tei2fo:tei2fo($nodes as node()*, $p) {
                       <fo:basic-link external-destination="url({$node/@target})">{$tei2fo:link-attributes}{tei2fo:tei2fo($node/node(),$p)}</fo:basic-link>
                    else tei2fo:tei2fo($node/node(),$p)            
             (: S :)
+            case element(span) return 
+                   if($node[contains(@class,'tei-ab')]) then
+                       <fo:block space-after="8mm">{tei2fo:get-id($node,$p)}{tei2fo:tei2fo($node/node(),$p)}</fo:block>            
+                   else if($node[contains(@class,'tei-line-number')]) then ()
+                   else if($node[contains(@class,'tei-castList')]) then     
+                                   <fo:block>{tei2fo:get-id($node,$p)}
+                                       {(
+                                       $tei2fo:basic-block-element-attributes,
+                                       if($node/*:span[contains($node/@class,'head')]) then
+                                           <fo:block>{$tei2fo:h3}{tei2fo:tei2fo($node/*:span[contains(@class,'head')],$p)}</fo:block>
+                                       else (),
+                                       <fo:block margin-left="1em">{tei2fo:tei2fo($node/*:span[contains(@class,'role')],$p)}</fo:block>,
+                                       <fo:block margin-left="2em">{tei2fo:tei2fo($node/*:span[contains(@class,'roleDesc')],$p)}</fo:block>
+                                       )}
+                                   </fo:block>
+                   else if($node[contains(@class,'tei-docImprint')]) then                      
+                                   if($node/parent::*[contains(@class,'titlePage')]) then 
+                                       <fo:block font-size="12pt" margin-top="5em">{tei2fo:get-id($node,$p)}{$tei2fo:basic-block-element-attributes}
+                                           {tei2fo:tei2fo($node/node(),$p)}   
+                                       </fo:block>
+                                   else tei2fo:tei2fo($node/node(),$p)
+                   else if($node[contains(@class,'tei-front')]) then                     
+                                   <fo:block page-break-after="always" border-bottom="1mm" border-top="1mm">{tei2fo:get-id($node,$p)}
+                                       {$tei2fo:basic-block-element-attributes}
+                                       {tei2fo:tei2fo($node/node(),$p)}
+                                   </fo:block>
+                   else if($node[contains(@class,'tei-graphic')]) then ''
+                                   (:<fo:external-graphic width="100%" content-width="scale-down-to-fit" scaling="uniform" src="url({$node/@url})"/>:)
+                   else if($node[contains(@class,'tei-head')]) then
+                                           <fo:block>{tei2fo:get-id($node,$p)}{$tei2fo:h2}
+                                               <fo:marker marker-class-name="titel">
+                                                   {$node/text()}
+                                               </fo:marker>
+                                               { tei2fo:tei2fo($node/node(),$p) }
+                                           </fo:block>     
+                   else if($node[contains(@class,'tei-note footnote')]) then ()
+                   else if($node[contains(@class,'footnoteRef')]) then tei2fo:tei2fo($node/node(),$p)
+                   (:
+                   else if($node[contains(@class,'tei-footnote-id')]) then 
+                    <fo:basic-link internal-destination="#{$node/@id}" text-decoration="underline">{tei2fo:tei2fo($node/node(),$p)}</fo:basic-link>
+                    :)
+                   (:Need test data:)                        
+                   else if($node[contains(@class,'tei-hi')]) then
+                                   if($node/@rend='bold') then
+                                       <fo:inline font-weight="bold">{tei2fo:get-id($node,$p)}{$tei2fo:basic-inline-element-attributes}{tei2fo:tei2fo($node/node(),$p)}</fo:inline>   
+                                   else if($node/@rend='italic') then 
+                                       <fo:inline font-style="italic">{tei2fo:get-id($node,$p)}{$tei2fo:basic-inline-element-attributes}{tei2fo:tei2fo($node/node(),$p)}</fo:inline>
+                                   else if($node/@rend=('superscript','sup')) then
+                                       <fo:inline vertical-align="super" font-size="8pt">{tei2fo:get-id($node,$p)}{tei2fo:tei2fo($node/node(),$p)}</fo:inline>
+                                   else if($node/@rend=('subscript','sub')) then
+                                       <fo:inline vertical-align="sub" font-size="8pt">{tei2fo:get-id($node,$p)}{tei2fo:tei2fo($node/node(),$p)}</fo:inline>
+                                   else if($node/@rend='smallcaps') then 
+                                       <fo:inline font-variant="smallcaps">{tei2fo:get-id($node,$p)}{$tei2fo:basic-inline-element-attributes}{tei2fo:tei2fo($node/node(),$p)}</fo:inline>
+                                   else if($node/@rend='underline') then 
+                                       <fo:inline text-decoration="underline">{tei2fo:get-id($node,$p)}{$tei2fo:basic-inline-element-attributes}{tei2fo:tei2fo($node/node(),$p)}</fo:inline>                    
+                                   else tei2fo:tei2fo($node/node(),$p) 
+                   else if($node[contains(@class,'tei-lb')]) then                 
+                                   <fo:block/>
+                   else if($node[contains(@class,'tei-lg')]) then                 
+                                   <fo:block>{tei2fo:get-id($node,$p)}{$tei2fo:basic-block-element-attributes}{tei2fo:tei2fo($node/node(),$p)}</fo:block>
+                   else if($node[contains(@class,'tei-l')]) then            
+                                   <fo:block>{tei2fo:get-id($node,$p)}
+                                       {if($node/@rend='italic') then
+                                           attribute font-style { 'italic' }
+                                        else if($node/@rend='bold') then
+                                           attribute font-weight { 'bold' }
+                                        else if($node/@rend=('superscript','sup')) then
+                                           (attribute vertical-align { 'sup' },
+                                           attribute font-size { '8pt' }
+                                           )
+                                        else if($node/@rend=('subscript','sub')) then
+                                           (attribute vertical-align { 'sub' },
+                                           attribute font-size { '8pt' }
+                                           )                                                
+                                        else ()}
+                                       {if($node/@n) then <fo:inline>{$tei2fo:line-number-attributes}{$tei2fo:basic-inline-element-attributes}{string($node/@n)}</fo:inline>
+                                       else ()}                     
+                                       {tei2fo:tei2fo($node/node(),$p)}
+                                   </fo:block> 
+                   else if($node[contains(@class,'tei-note')]) then  
+                                   if($node/@target) then () 
+                                   else <fo:block>{tei2fo:get-id($node,$p)}{$tei2fo:basic-block-element-attributes}{ tei2fo:tei2fo($node/node(),$p) }</fo:block>
+                               (: P :)
+                   else if($node[contains(@class,'tei-pb')]) then  
+                                   <fo:block text-align="center">{tei2fo:get-id($node,$p)}{$tei2fo:basic-block-element-attributes} - {string($node/@n)} - </fo:block>
+                   else if($node[contains(@class,'tei-p')]) then 
+                                   <fo:block>{tei2fo:get-id($node,$p)}{$tei2fo:basic-block-element-attributes}{ tei2fo:tei2fo($node/node(),$p) }</fo:block>            
+                   else if($node[contains(@class,'tei-ref')]) then 
+                                      if($node/@corresp) then 
+                                           (
+                                           <fo:basic-link internal-destination="{
+                                               if($p gt 1) then 
+                                                  concat('work',$p,'-',string($node/@corresp)) 
+                                               else string($node/@corresp)
+                                               }">
+                                           <fo:inline text-decoration="underline">{tei2fo:tei2fo($node/node(),$p)}</fo:inline>, 
+                                           <fo:inline baseline-shift="super" font-size="8pt">
+                                               {$tei2fo:link-attributes}{string($node/@corresp)}
+                                           </fo:inline>
+                                           </fo:basic-link>
+                                           )  
+                                      else if(starts-with($node/@target,'http')) then 
+                                         <fo:basic-link external-destination="url({$node/@target})">{$tei2fo:link-attributes}{tei2fo:tei2fo($node/node(),$p)}</fo:basic-link>
+                                      else tei2fo:tei2fo($node/node(),$p)            
+                   else if($node[contains(@class,'tei-speaker')]) then             
+                                   <fo:block font-style="italic" space-after=".25em">{tei2fo:get-id($node,$p)}
+                                   {tei2fo:tei2fo($node/node(),$p)}
+                                   </fo:block> 
+                   else if($node[contains(@class,'tei-stage')]) then    
+                                   <fo:block space-after="8mm" font-style="italic">{tei2fo:get-id($node,$p)}{tei2fo:tei2fo($node/node(),$p)}</fo:block>    
+                   else if($node[contains(@class,'tei-title')]) then
+                                   <fo:block>{tei2fo:get-id($node,$p)}{$tei2fo:h1}{ tei2fo:tei2fo($node/node(),$p) }</fo:block>
+                   else if($node[contains(@class,'tei-div')]) then                
+                                       <fo:block page-break-after="always">
+                                       {tei2fo:get-id($node,$p)}
+                                           {$tei2fo:basic-block-element-attributes}
+                                           {tei2fo:tei2fo($node/node(),$p)}
+                                       </fo:block>
+                    else if($node[contains(@class,'footnote')]) then ()                  
+                   else tei2fo:tei2fo($node/node(),$p)
+            case element(a) return 
+                <fo:basic-link internal-destination="{$node/@href}" text-decoration="underline">{tei2fo:tei2fo($node/node(),$p)}</fo:basic-link>
+            case element(sup) return ()
+            case element(div) return 
+                if($node[contains(@class,'row')]) then  
+                    <fo:block>
+                       {
+                            <fo:block>{tei2fo:get-id($node,$p)}
+                                {(
+                                    $tei2fo:basic-block-element-attributes,
+                                    <fo:table>
+                                        {$tei2fo:basic-block-element-attributes}
+                                        <fo:table-column column-width="15%"/>
+                                        <fo:table-column column-width="85%"/>
+                                        <fo:table-body>
+                                            <fo:table-row>
+                                                <fo:table-cell>       
+                                                    <fo:block margin-bottom="1.5em">{tei2fo:tei2fo($node/descendant::*[contains(@class,'tei-speaker')],$p)} </fo:block>       
+                                                </fo:table-cell>       
+                                                <fo:table-cell>   
+                                                    {
+                                                        let $text := $node/descendant::*[contains(@class,'col-md-9')]
+                                                        for $l at $p in $text/descendant::*[@class = 'tei-l ']
+                                                        return 
+                                                            <fo:table>
+                                                                {$tei2fo:basic-block-element-attributes}
+                                                                <fo:table-column column-width="95%"/>
+                                                                <fo:table-column column-width="5%"/>
+                                                                <fo:table-body>
+                                                                    <fo:table-row>
+                                                                        <fo:table-cell> 
+                                                                            <fo:block>{tei2fo:tei2fo($l,$p)}</fo:block>
+                                                                        </fo:table-cell>
+                                                                        <fo:table-cell> 
+                                                                            <fo:block>{$l/descendant::*[contains(@class,'tei-line-number')]/text()}</fo:block>
+                                                                        </fo:table-cell>
+                                                                    </fo:table-row>
+                                                               </fo:table-body>
+                                                           </fo:table>
+                                                    }
+                                                    <fo:block>{
+                                                    }</fo:block>       
+                                                </fo:table-cell>  
+                                            </fo:table-row>  
+                                        </fo:table-body>
+                                    </fo:table>
+                                )}
+                                </fo:block>
+                        }
+                    </fo:block>
+                else  <fo:block>{tei2fo:tei2fo($node/node(),$p)}</fo:block>                               
             case element(tei:sp) return 
                 if($node/tei:castItem) then 
                     <fo:block>{tei2fo:get-id($node,$p)}
@@ -238,11 +409,11 @@ declare function tei2fo:tei2fo($nodes as node()*, $p) {
             case element(tei:title) return
                 <fo:block>{tei2fo:get-id($node,$p)}{$tei2fo:h1}{ tei2fo:tei2fo($node/node(),$p) }</fo:block>
             case element(tei:titlePage) return 
-                <fo:block font-size="16pt" text-align="center">{tei2fo:get-id($node,$p)}{$tei2fo:basic-block-element-attributes}
+                <fo:block font-size="12pt" text-align="center">{tei2fo:get-id($node,$p)}{$tei2fo:basic-block-element-attributes}
                     {tei2fo:tei2fo($node/node(),$p)}
                 </fo:block>
             case element(tei:titlePart) return 
-                <fo:block font-size="16pt" text-align="center">{tei2fo:get-id($node,$p)}{$tei2fo:basic-block-element-attributes}
+                <fo:block font-size="14pt" text-align="center">{tei2fo:get-id($node,$p)}{$tei2fo:basic-block-element-attributes}
                     {tei2fo:tei2fo($node/node(),$p) (:normalize-space(string-join($node/descendant::text(),'')):)}
                 </fo:block>
             case element() return
@@ -270,19 +441,63 @@ declare function tei2fo:footnotes($nodes,$p) {
     if($nodes//tei:note[@target]) then 
         <fo:block>
             <fo:block>{$tei2fo:h2}Notes</fo:block> 
-            {
+            <fo:table>
+            {$tei2fo:basic-block-element-attributes}
+                <fo:table-column column-width="20%"/>
+                <fo:table-column column-width="80%"/>
+                <fo:table-body>
+                {
                 for $node in $nodes//tei:note[@target]
                 return
-                ( 
-                <fo:block>{tei2fo:get-id($node,$p)}{$tei2fo:basic-inline-element-attributes} {string($node/@xml:id)} </fo:block>,
-                <fo:block>{$tei2fo:basic-inline-element-attributes} {tei2fo:tei2fo($node/node(),$p)}</fo:block>,
-                    if($node/@resp) then
-                        <fo:block margin-bottom="1.5em"> - [{substring-after($node/@resp,'#')}]</fo:block>
-                     else ()
-                    )
+                    <fo:table-row>
+                        <fo:table-cell>       
+                            <fo:block>{tei2fo:get-id($node,$p)}{$tei2fo:basic-inline-element-attributes} {string($node/@xml:id)} </fo:block>       
+                        </fo:table-cell>       
+                        <fo:table-cell> 
+                            <fo:block>{$tei2fo:basic-inline-element-attributes} {tei2fo:tei2fo($node/node(),$p)}
+                            {
+                            if($node/@resp) then
+                               <fo:block margin-bottom="1.5em"> - [{substring-after($node/@resp,'#')}]</fo:block>
+                            else ()
+                            }
+                            </fo:block>
+                        </fo:table-cell>  
+                    </fo:table-row> 
                 }
+                     
+                </fo:table-body>
+            </fo:table>
         </fo:block>
-        else ()
+    else if($nodes//span[@class='tei-note footnote ']) then 
+        <fo:block>
+                <fo:block>{$tei2fo:h2}Notes</fo:block> 
+                <fo:table>
+                {$tei2fo:basic-block-element-attributes}
+                    <fo:table-column column-width="20%"/>
+                    <fo:table-column column-width="80%"/>
+                    <fo:table-body>
+                    {
+                    for $node in $nodes//tei:note[@target]
+                    return
+                        <fo:table-row>
+                            <fo:table-cell>       
+                                <fo:block>{tei2fo:get-id($node,$p)}{$tei2fo:basic-inline-element-attributes} {string($node/@id)} </fo:block>       
+                            </fo:table-cell>       
+                            <fo:table-cell> 
+                                <fo:block>{$tei2fo:basic-inline-element-attributes} {tei2fo:tei2fo($node/node(),$p)}</fo:block>
+                                {
+                                if($node[contains(@class,'tei-resp')]) then
+                                    <fo:block margin-bottom="1.5em"> - [{$node}]</fo:block>
+                                else ()    
+                                 }   
+                            </fo:table-cell>  
+                        </fo:table-row> 
+                    }
+                         
+                    </fo:table-body>
+                </fo:table>
+            </fo:block>  
+    else ()
 };
 
 
@@ -311,17 +526,17 @@ declare function tei2fo:titlepage($data as node()*)   {
     <fo:page-sequence master-reference="contents">
         <fo:flow flow-name="xsl-region-body">
             {$tei2fo:global-flow-styles}
-            <fo:block font-size="44pt" text-align="center">
+            <fo:block font-size="24pt" text-align="center">
             { 
                 if($data/descendant-or-self::coursepack) then
                     string($data/descendant-or-self::coursepack/@title | $data/descendant-or-self::coursepack/title )
                 else $data//tei:titleStmt/tei:title/text() 
             }
             </fo:block>
-            <fo:block text-align="center" font-size="18pt" space-before="2em" space-after="2em">
+            <fo:block text-align="center" font-size="14pt" space-before="2em" space-after="2em">
             {   
                 if($data/descendant-or-self::coursepack) then
-                   concat('Instructor: ', $data/descendant-or-self::coursepack/instructor/text()) 
+                   concat('Professor: ', $data/descendant-or-self::coursepack/instructor/text()) 
                 else 
                     let $authors := $data//tei:titleStmt/tei:author
                     let $author-full-names :=
@@ -353,6 +568,7 @@ declare function tei2fo:titlepage($data as node()*)   {
 };
 
 declare function tei2fo:table-of-contents($data as node()*) {
+if($data/descendant-or-self::*:coursepack/*:work) then 
     <fo:page-sequence master-reference="contents">
         <fo:flow flow-name="xsl-region-body" font-family="Times, Times New Roman, serif">
         <fo:block font-size="30pt" space-after="1em">Table of Contents</fo:block>
@@ -378,7 +594,15 @@ declare function tei2fo:table-of-contents($data as node()*) {
                         </fo:basic-link>
                     </fo:block>
 
-            else 
+            else ()
+        }
+        </fo:flow>
+    </fo:page-sequence>
+else if($data/tei:text/tei:body/tei:div[tei:head]) then 
+    <fo:page-sequence master-reference="contents">
+        <fo:flow flow-name="xsl-region-body" font-family="Times, Times New Roman, serif">
+        <fo:block font-size="30pt" space-after="1em">Table of Contents</fo:block>
+        { 
                 for $toc at $p in $data/tei:text/tei:body/tei:div[tei:head]
                 return
                     <fo:block text-align-last="justify">
@@ -396,6 +620,7 @@ declare function tei2fo:table-of-contents($data as node()*) {
         }
         </fo:flow>
     </fo:page-sequence>
+else ()  
 };
 
 declare function tei2fo:main($data as node()*) {
@@ -425,12 +650,12 @@ declare function tei2fo:main($data as node()*) {
         <fo:block>{ 
                     if($data/descendant-or-self::coursepack) then 
                         for $work at $p in $data/descendant-or-self::*:coursepack/*:work
-                        let $workID := substring-before(tokenize($work/@id,'/')[last()],'.xml')
-                        let $tei := $data/descendant::tei:TEI[@xml:id = $workID] 
+                        let $workID := substring-before(tokenize($work/@id,'/')[last()],'.xml') 
                         let $title := 
                             if($data/text) then 
                                 concat('Selections from',$work/*:title[1]/text())
-                            else $tei/descendant::*:title[1]/text()
+                            else $work/*:title[1]/text()
+                        let $tei := $data/descendant-or-self::tei:TEI[tei:teiHeader/descendant::tei:titleStmt/tei:title = $title] (:doc(xmldb:encode-uri($workID)):)                            
                         let $selection := if($work/text) then
                                              for $text in $work/text
                                              return 
@@ -453,10 +678,14 @@ declare function tei2fo:main($data as node()*) {
                                         for $n in $tei/descendant::tei:teiHeader/descendant::tei:respStmt
                                         return concat($n/descendant::tei:resp, ' by ', string-join($n/descendant::tei:name,', ')) 
                                     }</fo:block>
+                                    {
+                                    if($tei/descendant::tei:sourceDesc/descendant::tei:imprint) then
                                     <fo:block text-align="center" font-size="8pt" space-before="4em" space-after="2em">
-                                        <fo:block font-size="10pt">Sources </fo:block>,
+                                        <fo:block font-size="10pt">Sources </fo:block>
                                         {tei2fo:tei2fo($tei/descendant::tei:sourceDesc/descendant::tei:imprint, $p)}
                                     </fo:block>
+                                    else ()
+                                    }
                                 </fo:block>,
                                 <fo:block page-break-before="always">
                                     {if($selection != '') then
