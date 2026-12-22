@@ -89,12 +89,14 @@ declare function cntneg:content-negotiation($data as item()*, $content-type as x
             (response:set-header("Content-Type", "application/xml; charset=utf-8"),$works)                
         else if($flag = 'pdf') then 
             if($data/descendant-or-self::coursepack) then 
+               (:tei2fo:main($works):)
                let $pdf := xslfo:render(tei2fo:main($works), "application/pdf", ())
                return response:stream-binary($pdf, "media-type=application/pdf", $file-name || ".pdf")
             else 
+                (:tei2fo:main($works):)
                 let $pdf := xslfo:render(tei2fo:main($works/tei:TEI), "application/pdf", ())
                 return
-                response:stream-binary($pdf, "media-type=application/pdf", $file-name || ".pdf")
+                response:stream-binary($pdf, "media-type=application/pdf", $file-name || ".pdf") 
         else if($flag = 'epub') then
              (
                 response:set-header("Content-Disposition", concat("attachment; filename=", concat($file-name, '.epub'))),
