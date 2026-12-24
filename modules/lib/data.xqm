@@ -108,7 +108,9 @@ declare function data:search() {
                     else if($field = 'author') then
                         concat("author:", $query)
                     else if($field = 'annotations') then
-                        concat( "annotations:", $query)   
+                        concat( "annotations:", $query)
+                   else if($field = 'date') then
+                        concat( "pubDate:", $query)     
                     else $query
     let $query-configuration := 
         map {
